@@ -1,0 +1,10 @@
+# Normaliza finais de linha de texto
+* text=auto
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Executáveis embutidos (yt-dlp, FFmpeg, FFprobe) ficam no Git LFS:
+# o FFmpeg passa do limite de 100 MB por arquivo do GitHub.
+BaixaMidia.Windows/Assets/**/*.exe filter=lfs diff=lfs merge=lfs -text
+*.ico binary
+*.png binary

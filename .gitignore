@@ -1,0 +1,21 @@
+# Build do .NET
+BaixaMidia.Windows/bin/
+BaixaMidia.Windows/obj/
+BaixaMidia.Windows/.vs/
+*.user
+
+# Executável publicado (gerado por GERAR_EXE.bat)
+dist/
+
+# SDK local do .NET (instalado por dotnet-install)
+.dotnet/
+.dotnet-home/
+
+# Versão antiga em Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+
+*.log

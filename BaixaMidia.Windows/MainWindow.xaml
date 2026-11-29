@@ -1,0 +1,609 @@
+<Window x:Class="BaixaMidia.Windows.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="BaixaMidia" Width="1180" Height="820" MinWidth="980" MinHeight="680"
+        Icon="Assets/AppIcon.ico"
+        WindowStyle="None" ResizeMode="CanResize" Background="Transparent" AllowsTransparency="False"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI" TextOptions.TextFormattingMode="Display"
+        AllowDrop="True" PreviewDragOver="Window_PreviewDragOver" PreviewDrop="Window_PreviewDrop"
+        Closing="Window_Closing" StateChanged="Window_StateChanged" PreviewKeyDown="Window_PreviewKeyDown">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="44" ResizeBorderThickness="6" CornerRadius="0"
+                            GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+    <Window.TaskbarItemInfo>
+        <TaskbarItemInfo x:Name="TaskbarInfo" />
+    </Window.TaskbarItemInfo>
+
+    <Border x:Name="RootBorder" Background="{StaticResource WindowBrush}" BorderBrush="#283350" BorderThickness="1">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="236" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ===================== BARRA LATERAL ===================== -->
+            <Border Grid.Column="0" Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+                <Grid Margin="16,0,16,18">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Margin="6,22,0,30">
+                        <Image Source="Assets/AppIcon.png" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="BaixaMidia" Foreground="{StaticResource TextBrush}" FontSize="17" FontWeight="Bold" />
+                            <TextBlock Text="Baixe · converta · recorte" Foreground="{StaticResource SubtleBrush}" FontSize="11" Margin="0,1,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                        <TextBlock Text="FERRAMENTAS" Foreground="{StaticResource SubtleBrush}" FontSize="10" FontWeight="Bold" Margin="10,0,0,8" />
+                        <RadioButton x:Name="NavDownload" Style="{StaticResource NavButton}" Tag="&#xE896;" Content="Baixar" IsChecked="True" Checked="Nav_Checked" />
+                        <RadioButton x:Name="NavCut" Style="{StaticResource NavButton}" Tag="&#xE8C6;" Content="Cortar" Checked="Nav_Checked" />
+                        <TextBlock Text="BIBLIOTECA" Foreground="{StaticResource SubtleBrush}" FontSize="10" FontWeight="Bold" Margin="10,18,0,8" />
+                        <RadioButton x:Name="NavHistory" Style="{StaticResource NavButton}" Tag="&#xE81C;" Content="Histórico" Checked="Nav_Checked" />
+                        <RadioButton x:Name="NavSettings" Style="{StaticResource NavButton}" Tag="&#xE713;" Content="Ajustes" Checked="Nav_Checked" />
+                    </StackPanel>
+
+                    <Border Grid.Row="3" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                            CornerRadius="12" Padding="14,12">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="Tudo pronto" Foreground="{StaticResource TextBrush}" FontSize="12" FontWeight="SemiBold" />
+                            </StackPanel>
+                            <TextBlock x:Name="EngineVersionText" Text="yt-dlp · FFmpeg incluídos" Foreground="{StaticResource SubtleBrush}"
+                                       FontSize="11" Margin="16,4,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- ===================== ÁREA PRINCIPAL ===================== -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="44" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Barra de título -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,6,0">
+                    <Button Content="&#xE921;" Style="{StaticResource WindowButton}" Click="Minimize_Click" ToolTip="Minimizar"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True" />
+                    <Button x:Name="MaximizeButton" Content="&#xE922;" Style="{StaticResource WindowButton}" Click="Maximize_Click" ToolTip="Maximizar"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True" />
+                    <Button Content="&#xE8BB;" Style="{StaticResource CloseButton}" Click="Close_Click" ToolTip="Fechar"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True" />
+                </StackPanel>
+
+                <Grid Grid.Row="1">
+                    <!-- ===================== PÁGINA: BAIXAR ===================== -->
+                    <ScrollViewer x:Name="DownloadPage" VerticalScrollBarVisibility="Auto">
+                        <StackPanel MaxWidth="900" Margin="40,0,40,24">
+                            <TextBlock Text="Baixar mídia" Style="{StaticResource PageTitle}" />
+                            <TextBlock Text="Cole o link de um vídeo ou publicação. Funciona com YouTube, Instagram, TikTok, Facebook, X, Vimeo e centenas de outros sites."
+                                       Style="{StaticResource PageSubtitle}" Margin="0,4,0,22" />
+
+                            <!-- Link + prévia -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="UrlBox" Style="{StaticResource FieldTextBox}" MinHeight="50" FontSize="14" Padding="44,0,13,0"
+                                                 Tag="https://www.youtube.com/watch?v=…" TextChanged="UrlBox_TextChanged" />
+                                        <TextBlock Text="&#xE71B;" Style="{StaticResource Icon}" Foreground="{StaticResource SubtleBrush}"
+                                                   HorizontalAlignment="Left" Margin="16,0,0,0" IsHitTestVisible="False" />
+                                        <Button x:Name="PasteButton" Grid.Column="1" Style="{StaticResource SecondaryButton}" MinHeight="50" Margin="10,0,0,0"
+                                                Click="Paste_Click" ToolTip="Colar da área de transferência (Ctrl+V)">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE77F;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                                <TextBlock Text="Colar" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="InspectButton" Grid.Column="2" Style="{StaticResource SecondaryButton}" MinHeight="50" Margin="10,0,0,0"
+                                                Click="Inspect_Click" ToolTip="Consultar título e qualidades disponíveis">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                                <TextBlock Text="Analisar" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+
+                                    <Border Background="{StaticResource InputBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                            CornerRadius="12" Margin="0,14,0,0" Padding="12">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="208" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                                            <Border x:Name="ThumbnailBorder" Height="117" CornerRadius="9" Background="{StaticResource PanelRaisedBrush}">
+                                                <Grid>
+                                                    <StackPanel x:Name="ThumbnailPlaceholder" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                        <TextBlock Text="&#xE714;" Style="{StaticResource Icon}" FontSize="26" Foreground="{StaticResource LineStrongBrush}" />
+                                                    </StackPanel>
+                                                    <Border x:Name="DurationBadge" Background="#CC060912" CornerRadius="5" Padding="6,2"
+                                                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="7" Visibility="Collapsed">
+                                                        <TextBlock x:Name="DurationText" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="16,2,4,0" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                    <Ellipse x:Name="PreviewDot" Width="7" Height="7" Fill="{StaticResource SubtleBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                                    <TextBlock x:Name="PreviewState" Text="Aguardando um link" Foreground="{StaticResource SubtleBrush}" FontSize="11.5" FontWeight="SemiBold" />
+                                                </StackPanel>
+                                                <TextBlock x:Name="PreviewTitle" Text="A prévia aparece aqui assim que você colar um link"
+                                                           Foreground="{StaticResource TextBrush}" FontSize="15.5" FontWeight="SemiBold"
+                                                           TextWrapping="Wrap" MaxHeight="44" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock x:Name="PreviewMeta" Text="Dica: você também pode arrastar um link para esta janela."
+                                                           Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,6,0,0"
+                                                           TextWrapping="Wrap" MaxHeight="52" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Formato -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                        <Border Style="{StaticResource IconBadge}">
+                                            <TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" Foreground="{StaticResource AccentHoverBrush}" />
+                                        </Border>
+                                        <TextBlock Text="Formato e qualidade" Style="{StaticResource SectionTitle}" />
+                                    </StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="12" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                                        <RadioButton x:Name="VideoModeRadio" GroupName="DownloadMode" Style="{StaticResource OptionCard}" Tag="&#xE714;"
+                                                     IsChecked="True" Checked="Mode_Checked">
+                                            <StackPanel>
+                                                <TextBlock Text="Vídeo" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                                                <TextBlock Text="MP4 com áudio · até 4K" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <RadioButton x:Name="AudioModeRadio" Grid.Column="2" GroupName="DownloadMode" Style="{StaticResource OptionCard}" Tag="&#xE8D6;"
+                                                     Checked="Mode_Checked">
+                                            <StackPanel>
+                                                <TextBlock Text="Somente áudio" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                                                <TextBlock Text="MP3, M4A, WAV ou Opus" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                    </Grid>
+
+                                    <Grid x:Name="VideoOptionsPanel" Margin="0,16,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="12" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Resolução máxima" Style="{StaticResource FieldLabel}" />
+                                            <ComboBox x:Name="QualityCombo" Style="{StaticResource DarkComboBox}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Margin="4,0,0,10">
+                                            <CheckBox x:Name="CompatibleToggle" Style="{StaticResource ToggleSwitch}" IsChecked="True"
+                                                      Checked="CompatibleToggle_Changed" Unchecked="CompatibleToggle_Changed"
+                                                      ToolTip="Prefere H.264 + AAC, que abre em qualquer player, TV ou celular. Desative para pegar a maior qualidade possível (VP9/AV1).">
+                                                <StackPanel>
+                                                    <TextBlock Text="Máxima compatibilidade" FontWeight="SemiBold" />
+                                                    <TextBlock Text="Abre em qualquer player (H.264)" Foreground="{StaticResource SubtleBrush}" FontSize="11.5" />
+                                                </StackPanel>
+                                            </CheckBox>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <StackPanel x:Name="AudioOptionsPanel" Margin="0,16,0,0" Visibility="Collapsed">
+                                        <TextBlock Text="Formato do áudio" Style="{StaticResource FieldLabel}" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="AudioMp3" GroupName="AudioFormat" Style="{StaticResource Chip}" Content="MP3" Tag="mp3" IsChecked="True"
+                                                         ToolTip="Compatível com tudo" />
+                                            <RadioButton x:Name="AudioM4a" GroupName="AudioFormat" Style="{StaticResource Chip}" Content="M4A" Tag="m4a"
+                                                         ToolTip="AAC, ótima qualidade e tamanho" />
+                                            <RadioButton x:Name="AudioWav" GroupName="AudioFormat" Style="{StaticResource Chip}" Content="WAV" Tag="wav"
+                                                         ToolTip="Sem compressão, arquivo grande" />
+                                            <RadioButton x:Name="AudioOpus" GroupName="AudioFormat" Style="{StaticResource Chip}" Content="Opus" Tag="opus"
+                                                         ToolTip="Mais eficiente, menos compatível" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Destino -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                        <Border Style="{StaticResource IconBadge}" Background="{StaticResource TealSoftBrush}">
+                                            <TextBlock Text="&#xE8B7;" Style="{StaticResource Icon}" Foreground="{StaticResource TealBrush}" />
+                                        </Border>
+                                        <TextBlock Text="Salvar em" Style="{StaticResource SectionTitle}" />
+                                    </StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <TextBox x:Name="OutputBox" Style="{StaticResource FieldTextBox}" Tag="Pasta de destino" LostFocus="OutputBox_LostFocus" />
+                                        <Button x:Name="BrowseFolderButton" Grid.Column="1" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" Click="BrowseFolder_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                                <TextBlock Text="Escolher" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OpenOutputFolder_Click"
+                                                ToolTip="Abrir a pasta no Explorer" Padding="14,0">
+                                            <TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" />
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ===================== PÁGINA: CORTAR ===================== -->
+                    <ScrollViewer x:Name="CutPage" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                        <StackPanel MaxWidth="900" Margin="40,0,40,24">
+                            <TextBlock Text="Cortar mídia" Style="{StaticResource PageTitle}" />
+                            <TextBlock Text="Abra ou arraste um vídeo ou áudio do computador, marque o trecho e salve só a parte que interessa."
+                                       Style="{StaticResource PageSubtitle}" Margin="0,4,0,22" />
+
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,14">
+                                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <TextBox x:Name="SelectedMediaText" Style="{StaticResource FieldTextBox}" IsReadOnly="True" Tag="Nenhum arquivo selecionado" />
+                                        <Button x:Name="OpenMediaButton" Grid.Column="1" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" Click="OpenMedia_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE8E5;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                                <TextBlock Text="Abrir arquivo" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+
+                                    <!-- Player -->
+                                    <Border x:Name="CutDropZone" Background="#060912" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                            CornerRadius="12" Height="300" ClipToBounds="True">
+                                        <Grid>
+                                            <MediaElement x:Name="CutMediaPlayer" LoadedBehavior="Manual" UnloadedBehavior="Stop" ScrubbingEnabled="True"
+                                                          Stretch="Uniform" MediaOpened="CutMediaPlayer_MediaOpened" MediaFailed="CutMediaPlayer_MediaFailed" />
+                                            <StackPanel x:Name="CutPlaceholderPanel" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                                                <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource AccentSoftBrush}" Margin="0,0,0,12">
+                                                    <TextBlock x:Name="CutPlaceholderGlyph" Text="&#xE898;" Style="{StaticResource Icon}" FontSize="24" Foreground="{StaticResource AccentHoverBrush}" />
+                                                </Border>
+                                                <TextBlock x:Name="CutPreviewPlaceholder" Text="Arraste um vídeo ou áudio para cá" Foreground="{StaticResource TextBrush}"
+                                                           FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="460" />
+                                                <TextBlock x:Name="CutPreviewHint" Text="MP4, MKV, MOV, WEBM, MP3, M4A, WAV, FLAC e outros" Foreground="{StaticResource SubtleBrush}"
+                                                           FontSize="12" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,4,0,0" TextWrapping="Wrap" MaxWidth="460" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Linha do tempo -->
+                                    <Grid Margin="0,14,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="CutPlayPauseButton" Style="{StaticResource SecondaryButton}" Width="44" Padding="0" Click="CutPlayPause_Click"
+                                                ToolTip="Reproduzir / pausar (Espaço)">
+                                            <TextBlock x:Name="CutPlayGlyph" Text="&#xE768;" Style="{StaticResource Icon}" />
+                                        </Button>
+                                        <TextBlock x:Name="CutCurrentTimeText" Grid.Column="1" Text="00:00.0" Foreground="{StaticResource TextBrush}" FontSize="12.5"
+                                                   FontFamily="Cascadia Mono, Consolas" VerticalAlignment="Center" Margin="14,0,4,0" Width="62" />
+                                        <Canvas x:Name="CutRangeCanvas" Grid.Column="2" Height="36" Background="Transparent" IsEnabled="False" Margin="8,0" Cursor="Hand"
+                                                MouseLeftButtonDown="CutRangeCanvas_MouseLeftButtonDown" MouseLeftButtonUp="CutRangeCanvas_MouseLeftButtonUp"
+                                                MouseMove="CutRangeCanvas_MouseMove" SizeChanged="CutRangeCanvas_SizeChanged">
+                                            <Rectangle x:Name="CutRangeTrack" Height="8" RadiusX="4" RadiusY="4" Fill="#222B42" />
+                                            <Rectangle x:Name="CutRangeSelection" Height="8" RadiusX="4" RadiusY="4" Fill="{StaticResource AccentGradient}" />
+                                            <Rectangle x:Name="CutPlaybackMarker" Width="3" Height="26" RadiusX="1.5" RadiusY="1.5" Fill="White" />
+                                            <Border x:Name="CutRangeStartHandle" Width="14" Height="28" CornerRadius="5" Background="{StaticResource TealBrush}"
+                                                    BorderBrush="White" BorderThickness="2" Cursor="SizeWE" ToolTip="Início do trecho" />
+                                            <Border x:Name="CutRangeEndHandle" Width="14" Height="28" CornerRadius="5" Background="{StaticResource TealBrush}"
+                                                    BorderBrush="White" BorderThickness="2" Cursor="SizeWE" ToolTip="Fim do trecho" />
+                                        </Canvas>
+                                        <TextBlock x:Name="CutDurationText" Grid.Column="3" Text="00:00.0" Foreground="{StaticResource SubtleBrush}" FontSize="12.5"
+                                                   FontFamily="Cascadia Mono, Consolas" VerticalAlignment="Center" Margin="4,0,0,0" />
+                                    </Grid>
+                                    <TextBlock x:Name="CutMediaInfoText" Text="Abra um arquivo para começar." Style="{StaticResource HintText}" Margin="58,0,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Trecho -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,14">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Style="{StaticResource IconBadge}">
+                                                <TextBlock Text="&#xE8C6;" Style="{StaticResource Icon}" Foreground="{StaticResource AccentHoverBrush}" />
+                                            </Border>
+                                            <TextBlock Text="Trecho selecionado" Style="{StaticResource SectionTitle}" />
+                                        </StackPanel>
+                                        <Border HorizontalAlignment="Right" Background="{StaticResource TealSoftBrush}" CornerRadius="10" Padding="11,5" VerticalAlignment="Center">
+                                            <TextBlock x:Name="CutLengthText" Text="Duração 00:00.0" Foreground="{StaticResource TealBrush}" FontSize="12" FontWeight="SemiBold" />
+                                        </Border>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Início" Style="{StaticResource FieldLabel}" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                <TextBox x:Name="CutStartBox" Style="{StaticResource FieldTextBox}" FontFamily="Cascadia Mono, Consolas" Tag="00:00.0"
+                                                         LostFocus="CutTimeBox_LostFocus" KeyDown="CutTimeBox_KeyDown" IsEnabled="False"
+                                                         ToolTip="Digite o tempo (ex.: 1:23.5 ou 83.5) e pressione Enter" />
+                                                <Button x:Name="MarkStartButton" Grid.Column="1" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Padding="12,0"
+                                                        Click="MarkStart_Click" IsEnabled="False" ToolTip="Usar a posição atual como início (I)">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="&#xE7C9;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,6,0" />
+                                                        <TextBlock Text="Marcar" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </Grid>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Fim" Style="{StaticResource FieldLabel}" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                <TextBox x:Name="CutEndBox" Style="{StaticResource FieldTextBox}" FontFamily="Cascadia Mono, Consolas" Tag="00:00.0"
+                                                         LostFocus="CutTimeBox_LostFocus" KeyDown="CutTimeBox_KeyDown" IsEnabled="False"
+                                                         ToolTip="Digite o tempo (ex.: 2:10 ou 130) e pressione Enter" />
+                                                <Button x:Name="MarkEndButton" Grid.Column="1" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Padding="12,0"
+                                                        Click="MarkEnd_Click" IsEnabled="False" ToolTip="Usar a posição atual como fim (O)">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="&#xE7C9;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,6,0" />
+                                                        <TextBlock Text="Marcar" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="Salvar como" Style="{StaticResource FieldLabel}" Margin="0,18,0,6" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="12" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <RadioButton x:Name="CutVideoModeRadio" GroupName="CutOutputMode" Style="{StaticResource OptionCard}" Tag="&#xE714;"
+                                                     IsChecked="True" Checked="CutMode_Checked">
+                                            <StackPanel>
+                                                <TextBlock Text="Vídeo MP4" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                                                <TextBlock Text="Imagem e som" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <RadioButton x:Name="CutAudioModeRadio" Grid.Column="2" GroupName="CutOutputMode" Style="{StaticResource OptionCard}" Tag="&#xE8D6;"
+                                                     Checked="CutMode_Checked">
+                                            <StackPanel>
+                                                <TextBlock Text="Áudio MP3" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                                                <TextBlock Text="Só o som do trecho" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <Button x:Name="PreviewCutButton" Grid.Column="3" Style="{StaticResource SecondaryButton}" Margin="12,0,0,0" Height="64"
+                                                Click="PreviewCut_Click" IsEnabled="False" ToolTip="Ouvir/assistir só o trecho marcado">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                                <TextBlock Text="Ver trecho" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ===================== PÁGINA: HISTÓRICO ===================== -->
+                    <Grid x:Name="HistoryPage" Visibility="Collapsed" Margin="40,0,40,24" MaxWidth="900">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                        <Grid Margin="0,0,0,22">
+                            <StackPanel>
+                                <TextBlock Text="Histórico" Style="{StaticResource PageTitle}" />
+                                <TextBlock Text="Seus últimos downloads e recortes." Style="{StaticResource PageSubtitle}" />
+                            </StackPanel>
+                            <Button x:Name="ClearHistoryButton" Style="{StaticResource GhostButton}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                    Click="ClearHistory_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,7,0" />
+                                    <TextBlock Text="Limpar lista" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="HistoryList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                                CornerRadius="12" Padding="14,12" Margin="0,0,0,10" Opacity="{Binding Opacity}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource AccentSoftBrush}" Margin="0,0,14,0">
+                                                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="17" Foreground="{StaticResource AccentHoverBrush}" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}" Foreground="{StaticResource TextBrush}" FontSize="13.5" FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Subtitle}" Foreground="{StaticResource SubtleBrush}" FontSize="11.5" Margin="0,3,0,0"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                                    <Button Style="{StaticResource SecondaryButton}" MinHeight="36" Padding="12,0" Tag="{Binding FilePath}"
+                                                            Click="HistoryOpen_Click" IsEnabled="{Binding Exists}" ToolTip="Abrir arquivo">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,7,0" />
+                                                            <TextBlock Text="Abrir" FontSize="12.5" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource SecondaryButton}" MinHeight="36" Padding="12,0" Margin="8,0,0,0" Tag="{Binding FilePath}"
+                                                            Click="HistoryReveal_Click" ToolTip="Mostrar na pasta">
+                                                        <TextBlock Text="&#xE8B7;" Style="{StaticResource Icon}" FontSize="13" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <StackPanel x:Name="HistoryEmpty" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,60">
+                            <Border Width="64" Height="64" CornerRadius="18" Background="{StaticResource PanelRaisedBrush}" Margin="0,0,0,14">
+                                <TextBlock Text="&#xE81C;" Style="{StaticResource Icon}" FontSize="26" Foreground="{StaticResource SubtleBrush}" />
+                            </Border>
+                            <TextBlock Text="Nada por aqui ainda" Foreground="{StaticResource TextBrush}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                            <TextBlock Text="Os arquivos que você baixar ou cortar aparecem nesta lista." Style="{StaticResource HintText}"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- ===================== PÁGINA: AJUSTES ===================== -->
+                    <ScrollViewer x:Name="SettingsPage" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                        <StackPanel MaxWidth="900" Margin="40,0,40,24">
+                            <TextBlock Text="Ajustes" Style="{StaticResource PageTitle}" />
+                            <TextBlock Text="Mantenha o mecanismo de download atualizado e configure o acesso ao YouTube." Style="{StaticResource PageSubtitle}" Margin="0,4,0,22" />
+
+                            <Border Style="{StaticResource Card}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource IconBadge}" VerticalAlignment="Top">
+                                        <TextBlock Text="&#xE895;" Style="{StaticResource Icon}" Foreground="{StaticResource AccentHoverBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="Mecanismo de download (yt-dlp)" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock x:Name="EngineVersionDetail" Text="Versão: verificando…" Style="{StaticResource HintText}" Margin="0,4,0,0" />
+                                        <TextBlock Text="Os sites mudam com frequência. Se algum download começar a falhar, atualize o mecanismo."
+                                                   Style="{StaticResource HintText}" Margin="0,4,0,0" />
+                                        <TextBlock x:Name="EngineStatusText" Style="{StaticResource HintText}" Foreground="{StaticResource TealBrush}" Margin="0,6,0,0" Visibility="Collapsed" />
+                                    </StackPanel>
+                                    <Button x:Name="UpdateEngineButton" Grid.Column="2" Style="{StaticResource SecondaryButton}" VerticalAlignment="Top" Margin="12,0,0,0"
+                                            Click="UpdateEngine_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                            <TextBlock Text="Atualizar yt-dlp" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource IconBadge}" VerticalAlignment="Top" Background="{StaticResource TealSoftBrush}">
+                                        <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" Foreground="{StaticResource TealBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="Sessão do YouTube" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Text="Quando o YouTube pede login, o app usa automaticamente a sessão de um navegador instalado (o Firefox funciona melhor). Se não der certo, selecione um cookies.txt exportado da sua própria conta. Nenhum arquivo de cookies é criado pelo app."
+                                                   Style="{StaticResource HintText}" Margin="0,4,0,0" />
+                                        <Border Background="{StaticResource InputBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="10"
+                                                Padding="12,10" Margin="0,12,0,12">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="0,0,9,0" />
+                                                <TextBlock x:Name="CookieStatusText" Text="Detectando navegadores…" Foreground="{StaticResource MutedBrush}" FontSize="12"
+                                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Border>
+                                        <WrapPanel>
+                                            <Button x:Name="CookieFileButton" Style="{StaticResource SecondaryButton}" MinHeight="38" Margin="0,0,8,0" Click="CookieFile_Click">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE8E5;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0" />
+                                                    <TextBlock Text="Escolher cookies.txt" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button x:Name="RemoveCookieButton" Style="{StaticResource SecondaryButton}" MinHeight="38" Margin="0,0,8,0" Click="RemoveCookie_Click">
+                                                <TextBlock Text="Remover arquivo" />
+                                            </Button>
+                                            <Button Style="{StaticResource GhostButton}" MinHeight="38" Click="CookieGuide_Click">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Como exportar" />
+                                                    <TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" FontSize="11" Margin="7,0,0,0" />
+                                                </StackPanel>
+                                            </Button>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource IconBadge}" VerticalAlignment="Top">
+                                        <TextBlock Text="&#xE713;" Style="{StaticResource Icon}" Foreground="{StaticResource AccentHoverBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="Preferências" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
+                                        <CheckBox x:Name="OpenWhenDoneToggle" Style="{StaticResource ToggleSwitch}" Checked="OpenWhenDone_Changed" Unchecked="OpenWhenDone_Changed">
+                                            <StackPanel>
+                                                <TextBlock Text="Abrir a pasta ao concluir" FontWeight="SemiBold" />
+                                                <TextBlock Text="Mostra o arquivo no Explorer assim que o download ou recorte terminar." Foreground="{StaticResource SubtleBrush}" FontSize="11.5" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <Image Source="Assets/AppIcon.png" Width="32" Height="32" Margin="0,0,12,0" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock x:Name="AppVersionText" Text="BaixaMidia" Style="{StaticResource SectionTitle}" />
+                                        <TextBlock Text="Inclui yt-dlp (Unlicense) e FFmpeg (GPLv3, build gyan.dev). As licenças acompanham o executável. Baixe apenas conteúdo que você tem autorização para salvar; o app não contorna DRM nem controles de acesso."
+                                                   Style="{StaticResource HintText}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Style="{StaticResource GhostButton}" VerticalAlignment="Top" Margin="12,0,0,0" Click="OpenToolsFolder_Click"
+                                            ToolTip="Abrir a pasta onde ficam yt-dlp, FFmpeg e Deno">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Pasta das ferramentas" />
+                                            <TextBlock Text="&#xE8A7;" Style="{StaticResource Icon}" FontSize="11" Margin="7,0,0,0" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- ===================== BARRA DE AÇÃO ===================== -->
+                <Border Grid.Row="2" Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0">
+                    <Grid>
+                        <ProgressBar x:Name="DownloadProgress" Style="{StaticResource SlimProgress}" VerticalAlignment="Top" Minimum="0" Maximum="100" Value="0" Margin="0,-1,0,0" />
+                        <Grid Margin="40,16,40,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="StatusIconBox" Width="38" Height="38" CornerRadius="19" Background="{StaticResource PanelRaisedBrush}" Margin="0,0,12,0">
+                                <TextBlock x:Name="StatusIcon" Text="&#xE73E;" Style="{StaticResource Icon}" Foreground="{StaticResource SuccessBrush}" FontSize="15">
+                                    <TextBlock.RenderTransform><RotateTransform x:Name="StatusIconRotation" /></TextBlock.RenderTransform>
+                                </TextBlock>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="StatusText" Text="Pronto para começar" Foreground="{StaticResource TextBrush}" FontSize="13.5" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="StatusDetail" Text="Cole um link e clique em Baixar." Foreground="{StaticResource SubtleBrush}" FontSize="12"
+                                           Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="ShowFileButton" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0" Visibility="Collapsed" Click="ShowFile_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8B7;" Style="{StaticResource Icon}" Margin="0,0,8,0" />
+                                        <TextBlock Text="Mostrar arquivo" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="CancelButton" Style="{StaticResource DangerButton}" Margin="0,0,10,0" Visibility="Collapsed" Click="Cancel_Click"
+                                        ToolTip="Cancelar (Esc)">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0" />
+                                        <TextBlock Text="Cancelar" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="StartButton" Style="{StaticResource PrimaryButton}" MinWidth="200" Click="StartButton_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="StartGlyph" Text="&#xE896;" Style="{StaticResource Icon}" Margin="0,0,10,0" Foreground="White" />
+                                        <TextBlock x:Name="StartLabel" Text="Baixar agora" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
