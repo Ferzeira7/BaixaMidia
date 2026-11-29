@@ -1,2 +1,0 @@
-yt-dlp[default]>=2025.1.15
-customtkinter>=5.2.2

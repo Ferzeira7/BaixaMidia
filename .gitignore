@@ -9,13 +9,6 @@ dist/
 
 # SDK local do .NET (instalado por dotnet-install)
 .dotnet/
-.dotnet-home/
-
-# Versão antiga em Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-build/
+dotnet-install.ps1
 
 *.log

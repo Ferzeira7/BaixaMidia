@@ -36,14 +36,17 @@ Se downloads de algum site começarem a falhar, use **Ajustes → Atualizar yt-d
 
 ## Gerar o executável
 
-Execute `GERAR_EXE.bat`. Ele usa o SDK do .NET 10 da pasta `.dotnet` do projeto, se existir, ou o `dotnet` instalado
-no sistema, e publica `dist\BaixaMidia.exe` (Windows x64, autocontido, arquivo único) com as licenças do FFmpeg ao lado.
-
-Para compilar e testar durante o desenvolvimento:
+Precisa do [SDK do .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0). Ele pode ser instalado no sistema ou só
+na pasta do projeto:
 
 ```powershell
-.\.dotnet\dotnet.exe build BaixaMidia.Windows\BaixaMidia.Windows.csproj
+iwr https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1; .\dotnet-install.ps1 -Channel 10.0 -InstallDir .dotnet -NoPath
 ```
+
+Depois execute `GERAR_EXE.bat`. Ele usa o SDK da pasta `.dotnet`, se existir, ou o `dotnet` do sistema, e publica
+`dist\BaixaMidia.exe` (Windows x64, autocontido, arquivo único) com as licenças do FFmpeg ao lado.
+
+Ao clonar o repositório, os executáveis embutidos vêm pelo Git LFS (`git lfs install` antes do `git clone`).
 
 O ícone é gerado por `tools\gerar-icone.ps1` (cria `Assets\AppIcon.ico` e `Assets\AppIcon.png`).
 
@@ -61,7 +64,6 @@ BaixaMidia.Windows/
     AppSettings.cs        preferências e histórico
   Assets/                 ícone, yt-dlp.exe e FFmpeg embutidos
 tools/gerar-icone.ps1     gera o ícone
-legado/python/            primeira versão em Python (descontinuada)
 ```
 
 ## Componentes de terceiros
