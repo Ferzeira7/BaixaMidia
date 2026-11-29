@@ -9,7 +9,7 @@
     <RootNamespace>BaixaMidia.Windows</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
-    <Version>2.0.0</Version>
+    <Version>2.0.1</Version>
     <Product>BaixaMidia</Product>
     <Description>Baixe, converta e recorte vídeos e áudios.</Description>
     <Copyright>BaixaMidia</Copyright>

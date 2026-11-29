@@ -15,7 +15,7 @@ namespace BaixaMidia.Windows.Services;
 /// </summary>
 public static class ToolManager
 {
-    public const string EmbeddedYtDlpVersion = "2026.08.19";
+    public const string EmbeddedYtDlpVersion = "2026.11.23";
     private const string YtDlpResourceName = "BaixaMidia.Assets.yt-dlp.exe";
     private const string FfmpegResourceName = "BaixaMidia.Assets.ffmpeg.exe";
     private const string FfprobeResourceName = "BaixaMidia.Assets.ffprobe.exe";

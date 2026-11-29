@@ -22,6 +22,7 @@ public sealed class AppSettings
     public string? PreferredCookieBrowser { get; set; }
     public bool PreferCompatibleVideo { get; set; } = true;
     public bool OpenFolderWhenDone { get; set; }
+    public DateTime LastEngineUpdateCheck { get; set; }
     public List<HistoryEntry> History { get; set; } = [];
 
     public static AppSettings Load()

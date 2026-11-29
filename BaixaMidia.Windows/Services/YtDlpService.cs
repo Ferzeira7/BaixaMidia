@@ -11,8 +11,14 @@ public sealed class YtDlpService(AppSettings settings)
 {
     private static readonly string[] KnownBrowsers = ["brave", "chrome", "edge", "firefox", "opera", "vivaldi", "chromium", "whale"];
 
+    private static readonly SemaphoreSlim UpdateLock = new(1, 1);
+    private static bool _updateTriedThisSession;
+
     /// <summary>Descrição da última sessão de cookies que funcionou (para exibir na interface).</summary>
     public string? LastSessionUsed { get; private set; }
+
+    /// <summary>Disparado quando o yt-dlp foi atualizado automaticamente (para a interface mostrar a nova versão).</summary>
+    public event Action? EngineUpdated;
 
     public async Task<ProcessResult> RunAsync(
         IReadOnlyList<string> arguments,
@@ -40,6 +46,21 @@ public sealed class YtDlpService(AppSettings settings)
         var preferred = isYouTube ? settings.PreferredCookieBrowser : null;
         var result = await Run(preferred, null);
         if (!isYouTube || result.ExitCode == 0) return result;
+
+        // Versões antigas do yt-dlp fazem o YouTube pedir login sem necessidade.
+        // Antes de recorrer aos cookies, atualiza o mecanismo (uma vez por execução do app) e tenta de novo.
+        if (NeedsYoutubeSession(result) && !_updateTriedThisSession)
+        {
+            _updateTriedThisSession = true;
+            status?.Invoke("O YouTube pediu login. Atualizando o mecanismo de download e tentando de novo…");
+            var update = await UpdateAsync(cancellationToken);
+            if (update.ExitCode == 0 && !update.CombinedOutput.Contains("up to date", StringComparison.OrdinalIgnoreCase))
+            {
+                EngineUpdated?.Invoke();
+                result = await Run(preferred, null);
+                if (result.ExitCode == 0) return result;
+            }
+        }
         var preferredCookieFailed = preferred is not null && IsBrowserCookieReadError(result);
         if (!NeedsYoutubeSession(result) && !preferredCookieFailed) return result;
         if (preferredCookieFailed)
@@ -90,8 +111,28 @@ public sealed class YtDlpService(AppSettings settings)
 
     public async Task<ProcessResult> UpdateAsync(CancellationToken cancellationToken)
     {
-        var executable = await ToolManager.EnsureYtDlpAsync(cancellationToken);
-        return await ProcessRunner.RunAsync(executable, ["-U"], ToolManager.ToolDirectory, null, cancellationToken);
+        // Duas atualizações simultâneas (prévia + download + verificação diária) disputariam o mesmo arquivo.
+        await UpdateLock.WaitAsync(cancellationToken);
+        try
+        {
+            var executable = await ToolManager.EnsureYtDlpAsync(cancellationToken);
+            return await ProcessRunner.RunAsync(executable, ["-U"], ToolManager.ToolDirectory, null, cancellationToken);
+        }
+        finally
+        {
+            UpdateLock.Release();
+        }
+    }
+
+    /// <summary>Verificação silenciosa, no máximo uma vez por dia. Retorna true se o yt-dlp mudou de versão.</summary>
+    public async Task<bool> DailyUpdateCheckAsync(CancellationToken cancellationToken)
+    {
+        if (DateTime.Now - settings.LastEngineUpdateCheck < TimeSpan.FromHours(24)) return false;
+        var result = await UpdateAsync(cancellationToken);
+        if (result.ExitCode != 0) return false; // sem internet: tenta de novo na próxima abertura
+        settings.LastEngineUpdateCheck = DateTime.Now;
+        settings.Save();
+        return !result.CombinedOutput.Contains("up to date", StringComparison.OrdinalIgnoreCase);
     }
 
     private static List<string> BuildArguments(string? denoPath, string? browser, string? cookieFile, IReadOnlyList<string> arguments)
@@ -230,7 +271,10 @@ public sealed class YtDlpService(AppSettings settings)
         return string.IsNullOrWhiteSpace(message) ? $"A ferramenta encerrou com o código {result.ExitCode}." : message;
     }
 
-    public static string GetFriendlyError(string url, string rawMessage)
+    /// <param name="triedSessions">
+    /// true quando a operação tentou as sessões dos navegadores (Analisar/Baixar); false na prévia automática.
+    /// </param>
+    public static string GetFriendlyError(string url, string rawMessage, bool triedSessions = true)
     {
         var isYoutube = IsYouTubeUrl(url);
         if (rawMessage.Contains("Unsupported URL", StringComparison.OrdinalIgnoreCase))
@@ -255,10 +299,13 @@ public sealed class YtDlpService(AppSettings settings)
         var requestsLogin = rawMessage.Contains("sign in to confirm", StringComparison.OrdinalIgnoreCase) ||
                             rawMessage.Contains("not a bot", StringComparison.OrdinalIgnoreCase) ||
                             rawMessage.Contains("cookies", StringComparison.OrdinalIgnoreCase);
+        if (isYoutube && requestsLogin && !triedSessions)
+            return "O YouTube pediu login para mostrar a prévia. Clique em Analisar ou Baixar para tentar com a sessão " +
+                   "do seu navegador. Se estiver usando VPN, desligue e tente de novo.";
         if (isYoutube && requestsLogin)
-            return "O YouTube pediu autenticação e nenhuma sessão local funcionou. Feche o navegador e tente de novo, " +
-                   "ou selecione um cookies.txt exportado da sua sessão em Ajustes. " +
-                   "Se o erro continuar, use \"Atualizar yt-dlp\" em Ajustes.";
+            return "O YouTube pediu login e nenhuma sessão de navegador funcionou (o mecanismo de download já foi atualizado). " +
+                   "Se estiver usando VPN, desligue e tente de novo. Se o vídeo exigir conta (idade, membros, privado), " +
+                   "entre no YouTube pelo Firefox ou selecione em Ajustes um cookies.txt exportado da sua própria sessão.";
         return rawMessage;
     }
 }

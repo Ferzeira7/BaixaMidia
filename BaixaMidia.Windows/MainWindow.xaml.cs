@@ -83,10 +83,18 @@ public partial class MainWindow : Window
         RefreshHistory();
         ResetCutState();
         UpdateNavigation();
+        _ytDlp.EngineUpdated += () => _ = RefreshEngineVersionAsync();
         Loaded += async (_, _) =>
         {
             HandleStartupArgument();
             await RefreshEngineVersionAsync();
+            // Mantém o yt-dlp em dia sem incomodar: os sites mudam com frequência.
+            try
+            {
+                if (await _ytDlp.DailyUpdateCheckAsync(CancellationToken.None))
+                    await RefreshEngineVersionAsync();
+            }
+            catch { /* sem internet: tenta de novo na próxima abertura */ }
         };
     }
 
@@ -643,7 +651,7 @@ public partial class MainWindow : Window
         {
             if (!cancellation.IsCancellationRequested && url == UrlBox.Text.Trim())
             {
-                var friendly = YtDlpService.GetFriendlyError(url, ex.Message);
+                var friendly = YtDlpService.GetFriendlyError(url, ex.Message, triedSessions: false);
                 ResetPreview("Prévia indisponível", "Não foi possível carregar a prévia",
                     friendly.Split('\n')[0] + " Você ainda pode tentar baixar.", false);
                 PreviewDot.Fill = (Brush)FindResource("DangerBrush");
