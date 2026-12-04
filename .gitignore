@@ -12,3 +12,10 @@ dist/
 dotnet-install.ps1
 
 *.log
+
+# Skill VibeClipper: saídas, ambiente e chave local
+.claude/skills/vibeclipper/trabalho/
+.claude/skills/vibeclipper/saida/
+.claude/skills/vibeclipper/.venv/
+.claude/skills/vibeclipper/.env
+__pycache__/
